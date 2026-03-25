@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  # Java Spring Boot Backend
+  carebridge-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: carebridge-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - JAVA_OPTS=-Xmx512m
+    volumes:
+      - ./backend/src/main/resources/serviceAccountKey.json:/app/serviceAccountKey.json
+    networks:
+      - carebridge-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      - firestore-emulator
+
+  # Next.js Frontend
+  carebridge-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: carebridge-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://carebridge-backend:8080
+    networks:
+      - carebridge-network
+    depends_on:
+      - carebridge-backend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Firebase Firestore Emulator (optional for development)
+  firestore-emulator:
+    image: google/cloud-sdk:latest
+    container_name: firestore-emulator
+    ports:
+      - "8081:8081"
+    command: gcloud beta emulators firestore start --host-port=0.0.0.0:8081
+    networks:
+      - carebridge-network
+
+networks:
+  carebridge-network:
+    driver: bridge
+
+volumes:
+  firestore-data:
