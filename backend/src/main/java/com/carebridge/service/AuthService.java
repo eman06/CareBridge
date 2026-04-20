@@ -43,11 +43,6 @@ public class AuthService {
 
             User user = userOpt.get();
 
-            // Check if user is active
-            if (!Boolean.TRUE.equals(user.getActive())) {
-                throw new Exception("Account is disabled");
-            }
-
             // Simple password check (in production, use proper password hashing)
             if (!password.equals(user.getPassword())) {
                 throw new Exception("Invalid password");

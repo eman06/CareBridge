@@ -8,8 +8,11 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
           <div className="text-2xl font-bold text-indigo-600">🤝 CareBridge</div>
           <div className="space-x-4">
+            <Link href="/auth/signup" className="text-gray-600 hover:text-indigo-600">
+              Sign Up
+            </Link>
             <Link href="/auth/login" className="text-gray-600 hover:text-indigo-600">
-              Login
+              Log In
             </Link>
             <Link href="/dashboard" className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
               Dashboard
@@ -47,10 +50,15 @@ export default function Home() {
             </div>
           </div>
 
-          {/* CTA Button */}
-          <Link href="/dashboard" className="bg-indigo-600 text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-indigo-700 inline-block">
-            Get Started
-          </Link>
+          {/* CTA Buttons */}
+          <div className="flex gap-4 justify-center">
+            <Link href="/auth/signup" className="bg-indigo-600 text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-indigo-700 inline-block">
+              Get Started (Sign Up)
+            </Link>
+            <Link href="/auth/login" className="bg-gray-300 text-gray-900 px-8 py-3 rounded-lg text-lg font-semibold hover:bg-gray-400 inline-block">
+              Log In
+            </Link>
+          </div>
         </div>
       </main>
 

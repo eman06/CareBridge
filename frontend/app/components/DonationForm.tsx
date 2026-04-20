@@ -2,6 +2,8 @@
 
 import { FormEvent, useState } from "react";
 import { createDonation } from "../lib/api";
+import { sendDonationReceipt } from "@/app/lib/actions/email";
+import { getProjectNameById } from "@/app/lib/actions/donations";
 
 interface DonationFormProps {
   projectId?: string;
@@ -19,7 +21,8 @@ interface DonationFormProps {
  * - Payment Method
  * - Description
  * 
- * POSTs to: http://localhost:8080/api/donations
+ * POSTs to: http://localhost:8081/api/donations (backend database)
+ * Sends email receipt via Resend API
  * 
  * @author Umaima (Frontend/Auth UI)
  */
@@ -59,6 +62,37 @@ export default function DonationForm({ projectId = "", onSuccess }: DonationForm
       };
 
       const createdDonation = await createDonation(payload);
+
+      // Fetch project name for email
+      let projectName = 'Unknown Project';
+      try {
+        projectName = await getProjectNameById(formData.projectId);
+      } catch (err) {
+        console.warn('Could not fetch project name:', err);
+      }
+
+      // Send donation receipt email (non-blocking)
+      try {
+        const emailResult = await sendDonationReceipt({
+          donationId: createdDonation.id || 'N/A',
+          donorName: formData.donorName,
+          donorEmail: formData.donorEmail,
+          amount: parseFloat(formData.amount),
+          currency: formData.currency,
+          projectName: projectName,
+          donatedAt: new Date(),
+          paymentMethod: formData.paymentMethod,
+        });
+
+        if (!emailResult.success) {
+          console.warn('Email receipt failed to send, but donation was recorded:', emailResult.error);
+        } else {
+          console.log('Email receipt sent successfully');
+        }
+      } catch (emailErr) {
+        console.warn('Email sending failed:', emailErr);
+        // Don't fail the donation if email fails
+      }
 
       setSuccess(true);
       setFormData({

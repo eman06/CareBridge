@@ -98,6 +98,44 @@ export async function getDonationById(id: string): Promise<Donation> {
   return result.data;
 }
 
+/**
+ * Get donations by donor email from backend
+ */
+export async function getDonationsByDonorEmail(donorEmail: string): Promise<Donation[]> {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/donations/donor/${encodeURIComponent(donorEmail)}`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    if (!response.ok) {
+      // If endpoint doesn't exist, fall back to getting all donations and filtering
+      if (response.status === 404) {
+        const allDonations = await getAllDonations();
+        return allDonations.filter((d) => d.donorEmail === donorEmail);
+      }
+      throw new Error("Failed to fetch donations");
+    }
+
+    const result: ApiResponse<Donation[]> = await response.json();
+    return result.data || [];
+  } catch (error) {
+    console.error("Error fetching donations by email:", error);
+    // Fallback: get all donations and filter locally
+    try {
+      const allDonations = await getAllDonations();
+      return allDonations.filter((d) => d.donorEmail === donorEmail);
+    } catch {
+      return [];
+    }
+  }
+}
+
 export async function getDonationsByProject(projectId: string): Promise<Donation[]> {
   const response = await fetch(`${API_BASE_URL}/donations/project/${projectId}`, {
     method: "GET",
