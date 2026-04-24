@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from 'react';
 import { Bell, X, AlertCircle, Info, AlertTriangle } from 'lucide-react';
-import { getUserNotifications, type SystemNotification } from '@/app/lib/utils/notifications';
+import { getUserNotifications, sendBulkTaskReminders, type SystemNotification } from '@/app/lib/utils/notifications';
 
 interface NotificationCenterProps {
   userEmail?: string;
@@ -36,6 +36,19 @@ export default function NotificationCenter({
 
         const notifs = await getUserNotifications(email, role);
         setNotifications(notifs.slice(0, maxNotifications));
+
+        // Auto-send email reminders once per session for admins
+        if (role === 'admin') {
+          const lastReminderSent = sessionStorage.getItem('remindersSentAt');
+          const now = Date.now();
+          // Send at most once per hour per session
+          if (!lastReminderSent || now - Number(lastReminderSent) > 60 * 60 * 1000) {
+            sessionStorage.setItem('remindersSentAt', String(now));
+            sendBulkTaskReminders().catch((err) =>
+              console.warn('[NotificationCenter] Auto-reminder send failed:', err)
+            );
+          }
+        }
       } catch (error) {
         console.error('Error fetching notifications:', error);
       } finally {

@@ -16,7 +16,8 @@ import Sidebar from '@/app/components/Sidebar';
 import { getAllVolunteers } from '@/app/lib/actions/volunteer';
 import type { Volunteer } from '@/app/lib/types/volunteer';
 import { useAuth } from '@/app/lib/hooks/useAuth';
-import { Mail, Clock, UserCheck, Users } from 'lucide-react';
+import { Mail, Clock, UserCheck, Users, Bell } from 'lucide-react';
+import { sendBulkTaskReminders } from '@/app/lib/utils/notifications';
 
 export default function AdminVolunteerRoster() {
   const router = useRouter();
@@ -27,6 +28,8 @@ export default function AdminVolunteerRoster() {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<'name' | 'hours' | 'email'>('name');
+  const [sendingReminders, setSendingReminders] = useState(false);
+  const [reminderResult, setReminderResult] = useState<{ sent: number; failed: number } | null>(null);
 
   // Check admin access
   useEffect(() => {
@@ -127,11 +130,40 @@ export default function AdminVolunteerRoster() {
       <div className="flex-1 overflow-auto">
         <div className="p-8">
           {/* Header */}
-          <div className="mb-8">
-            <h1 className="text-4xl font-bold text-gray-900">👥 Volunteer Roster</h1>
-            <p className="text-gray-600 mt-2">
-              Centralized management view of all volunteers and their contributions
-            </p>
+          <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <h1 className="text-4xl font-bold text-gray-900">👥 Volunteer Roster</h1>
+              <p className="text-gray-600 mt-2">
+                Centralized management view of all volunteers and their contributions
+              </p>
+            </div>
+            <div className="flex flex-col items-end gap-2">
+              <button
+                onClick={async () => {
+                  setSendingReminders(true);
+                  setReminderResult(null);
+                  try {
+                    const result = await sendBulkTaskReminders();
+                    setReminderResult({ sent: result.sent, failed: result.failed });
+                  } catch {
+                    setReminderResult({ sent: 0, failed: 1 });
+                  } finally {
+                    setSendingReminders(false);
+                  }
+                }}
+                disabled={sendingReminders}
+                className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white px-5 py-2.5 rounded-lg font-semibold transition-colors shadow"
+              >
+                <Bell size={16} />
+                {sendingReminders ? 'Sending Reminders…' : 'Send Task Reminders'}
+              </button>
+              {reminderResult && (
+                <p className="text-sm text-gray-600">
+                  ✅ {reminderResult.sent} sent
+                  {reminderResult.failed > 0 && `, ⚠️ ${reminderResult.failed} failed`}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Stats Grid */}
